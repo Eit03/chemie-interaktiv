@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Kerze im Teilchenmodell</title>
+<meta name="claude:search" content="Interaktive Animation für den Chemieunterricht: Eine brennende Kerze im Teilchenmodell, Schritt für Schritt vom festen Wachs über Schmelzen, Docht und Verdampfen bis zur Verbrennung mit Sauerstoff. Drei Versuchsansichten zeigen die hüpfende Flamme, die Tochterflamme und das Kupferdrahtnetz auf Teilchenebene. Mintgrüne und fliederfarbene Oberfläche mit großer Schrift für den Beamer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, klar, für den Beamer im Klassenraum
+   IDEA: ein Blick durch die Lupe in die Kerze, wie eine Schulbuchtafel zum Durchklicken
+   PICTURE: die Kerze im Querschnitt auf dunklem Grund, Teilchen bewegen sich live
+   COLOUR and TYPE: Mint als Grund, Flieder für Kopf und Bedienung, dunkle Schrift; Atkinson Hyperlegible
+   LAYOUT: Kopfzeile, Reiter, links große Szene, rechts Erklärung und Schritte */
+:root{color-scheme:light dark;--bg:light-dark(#E8F5EE,#14201a);--ink:light-dark(#1C1F1D,#eef3ef);--head:light-dark(#2A1F52,#e4dcff);
+--lila:light-dark(#D9CEF0,#3a3060);--lila2:light-dark(#EDE7F7,#2a2445);--acc:#6F5BA8;--card:light-dark(#ffffff,#1d2a23);--line:light-dark(#B9DCC8,#2f4a3c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 "Atkinson Hyperlegible",Arial,sans-serif;overflow-x:clip}
+header{background:var(--lila);padding:18px max(3vw,16px)}
+h1{margin:0;font-size:clamp(28px,3.4vw,44px);line-height:1.05;color:var(--head);text-wrap:balance}
+nav{display:flex;flex-wrap:wrap;gap:10px;padding:14px max(3vw,16px) 0}
+button{font:inherit;font-size:18px;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--acc);background:var(--card);color:var(--head);cursor:pointer}
+button:hover{background:var(--lila2)}
+button:focus-visible{outline:3px solid #E08A2E;outline-offset:2px}
+button[aria-pressed=true],button.on{background:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);gap:20px;padding:16px max(3vw,16px) 28px;max-width:1500px}
+.fig{position:relative;min-height:520px;height:min(80vh,820px);border-radius:18px;overflow:hidden;background:#241f38;border:3px solid var(--acc)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.panel{display:flex;flex-direction:column;gap:14px}
+.box{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 18px}
+.box h2{margin:0 0 6px;font-size:26px;line-height:1.15;color:var(--head)}
+.box h3:first-child{margin-top:0}.box h3{margin:10px 0 2px;font-size:19px;color:var(--head)}
+.box p{margin:0}
+.steps{display:flex;flex-wrap:wrap;gap:8px}
+.steps button{min-width:44px;padding:8px 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 14px;font-size:18px}
+.legend span{display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:-3px;margin-right:8px;border:2px solid #241f38}
+.status{font-weight:700;color:var(--head);min-height:1.5em}
+label{display:flex;gap:8px;align-items:center;font-size:18px}
+input[type=range]{width:150px;accent-color:#6F5BA8}input[type=checkbox]{width:22px;height:22px;accent-color:#6F5BA8}
+.hide{display:none}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.fig{height:70vh;min-height:440px}}
+</style>
+</head>
+<body>
+<header><h1>Die Kerze im Teilchenmodell</h1></header>
+<nav aria-label="Ansicht">
+  <button data-v="kerze">Kerze Schritt für Schritt</button>
+  <button data-v="versuch-a">Versuch A: Hüpfende Flamme</button>
+  <button data-v="versuch-b">Versuch B: Tochterflamme</button>
+  <button data-v="versuch-c">Versuch C: Kupferdrahtnetz</button>
+</nav>
+<main>
+  <div class="fig"><canvas id="cv" role="img" aria-label="Animierte Kerze im Teilchenmodell"></canvas></div>
+  <div class="panel">
+    <div class="box" id="ctl"></div>
+    <div class="box" id="txt"></div>
+    <div class="box">
+      <div class="row">
+        <button id="pause">Anhalten</button>
+        <label>Tempo <input id="speed" type="range" min="0.2" max="1.5" step="0.1" value="0.8"></label>
+        <label><input id="zones" type="checkbox"> Flammenzonen</label>
+        <label><input id="expl" type="checkbox" checked> Erklärung zeigen</label>
+      </div>
+    </div>
+    <div class="box legend">
+      <div><span style="background:#A994EC"></span>Wachsteilchen</div>
+      <div><span style="background:#5CC796"></span>Sauerstoffteilchen</div>
+      <div><span style="background:#C3C8D2"></span><span style="background:#8FD0F0"></span>neue Teilchen</div>
+      <div><span style="background:#fff"></span>Wachströpfchen (Qualm)</div>
+      <div><span style="background:#111"></span>Ruß</div>
+    </div>
+  </div>
+</main>
+<script>
+{
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const hit=document.createElement('canvas').getContext('2d');
+const LW=600,LH=760,CX=300,TIP=392;
+const outer=new Path2D('M300,150 C340,250 372,330 362,385 C352,438 248,438 238,385 C228,330 260,250 300,150 Z');
+const inner=new Path2D();{const m=new DOMMatrix().translate(CX,330).scale(.78).translate(-CX,-330);inner.addPath(outer,m)}
+const lum=new Path2D();{const m=new DOMMatrix().translate(CX,300).scale(.72,.8).translate(-CX,-300);lum.addPath(outer,m)}
+const inO=(x,y)=>hit.isPointInPath(outer,x,y), inI=(x,y)=>hit.isPointInPath(inner,x,y);
+const R=(a,b)=>a+Math.random()*(b-a);
+const COL={vap:'#A994EC',liq:'#A994EC',wick:'#A994EC',o2:'#5CC796',co2:'#C3C8D2',h2o:'#8FD0F0',drop:'#ffffff',soot:'#111111'};
+const solid=[];for(let y=520;y<=748;y+=19)for(let x=212;x<=388;x+=19)solid.push({x,y,p:R(0,6.3)});
+let P=[],F=[],view='kerze',step=1,run=true,speed=.8,t=0,spawnW=0,spawnV=0;
+let S={};
+function reset(){P=[];F=[];S={lit:true,smoke:0,front:null,match:false,late:false,daughter:false,net:null,glow:0};
+  for(let i=0;i<16;i++)P.push({t:'liq',x:R(226,374),y:R(476,500),vx:R(-25,25),vy:R(-10,10)});
+  for(let i=0;i<26;i++)spawnO2(true);}
+function spawnO2(any){const left=Math.random()<.5;P.push({t:'o2',x:left?R(10,60):R(540,590),y:any?R(180,600):R(240,600),vx:0,vy:0,s:R(30,50)})}
+function burn(x,y,o){F.push({x,y,a:0});P.push({t:'co2',x,y,vx:R(-35,-5),vy:R(-95,-60)},{t:'h2o',x,y,vx:R(5,35),vy:R(-95,-60)});
+  let best=null,bd=90*90;for(const q of P)if(q.t==='o2'){const d=(q.x-x)**2+(q.y-y)**2;if(d<bd){bd=d;best=q}}if(best)best.dead=1;
+  if(o)o.dead=1}
+const tubeI={x:300,y:352},tubeO={x:478,y:205};
+function step_(dt){t+=dt;S.glow=Math.max(0,S.glow-dt);
+  for(const s of solid)s.p+=dt*9;
+  const lit=S.lit;
+  if(lit){spawnW+=dt;if(spawnW>.28){spawnW=0;P.push({t:'wick',x:CX+R(-2,2),y:496,vy:-34})}
+    spawnV+=dt;if(spawnV>.16){spawnV=0;P.push(newVap())}}
+  else if(view==='versuch-a'){S.smoke+=dt;const rate=10*Math.exp(-S.smoke/4);spawnV+=dt*rate;while(spawnV>1){spawnV--;P.push({t:'vap',x:CX+R(-3,3),y:TIP,vx:R(-8,8),vy:R(-55,-38),cold:1})}}
+  if(P.filter(q=>q.t==='o2').length<28&&Math.random()<dt*6)spawnO2(false);
+  for(const q of P){
+    if(q.t==='liq'){q.vx+=R(-90,90)*dt;q.vy+=R(-60,60)*dt;q.vx*=.98;q.vy*=.98;q.x+=q.vx*dt;q.y+=q.vy*dt;
+      if(q.x<226||q.x>374){q.vx*=-1;q.x=Math.min(374,Math.max(226,q.x))}if(q.y<476||q.y>501){q.vy*=-1;q.y=Math.min(501,Math.max(476,q.y))}}
+    else if(q.t==='wick'){q.y+=q.vy*dt;q.x=CX+Math.sin(t*3+q.y)*1.5;if(q.y<=TIP+4){if(lit){Object.assign(q,newVap(),{x:q.x,y:TIP})}else q.dead=1}}
+    else if(q.t==='vap'){q.vx+=R(-70,70)*dt;q.vy+=R(-40,30)*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.age=(q.age||0)+dt;
+      if(q.tube!=null){q.tube+=dt*.75;const k=q.tube;q.x=tubeI.x+(tubeO.x-tubeI.x)*k+R(-2,2);q.y=tubeI.y+(tubeO.y-tubeI.y)*k+R(-2,2);
+        if(k>=1){if(S.daughter)burn(tubeO.x,tubeO.y-8,q);else Object.assign(q,{t:'drop',tube:null,vx:R(-12,12),vy:R(-45,-30),x:tubeO.x,y:tubeO.y})}continue}
+      if(view==='versuch-b'&&q.tube===undefined){const d=(q.x-tubeI.x)**2+(q.y-tubeI.y)**2;if(d<22*22){q.tube=Math.random()<.65?0:null}}
+      if(view==='versuch-c'&&S.net!==null&&q.y<S.net){if(S.net>300)Object.assign(q,{t:'drop',vx:R(-15,15),vy:R(-40,-28)});else Object.assign(q,{t:'soot',vx:R(-12,12),vy:R(-70,-45)});continue}
+      if(q.cold){if(q.y<TIP-28&&!(S.front!==null))Object.assign(q,{t:'drop',vx:R(-8,8),vy:R(-38,-28)});continue}
+      if(lit&&(!inI(q.x,q.y)||q.age>6))burn(q.x,q.y,q)}
+    else if(q.t==='o2'){const dx=CX-q.x,dy=320-q.y,d=Math.hypot(dx,dy)||1;q.vx+=(dx/d*q.s-q.vx)*dt*.8+R(-30,30)*dt;q.vy+=(dy/d*q.s-q.vy)*dt*.8+R(-30,30)*dt;
+      q.x+=q.vx*dt;q.y+=q.vy*dt;if(inI(q.x,q.y)){q.vx*=-1.2;q.vy*=-1.2;q.x+=q.vx*dt*2;q.y+=q.vy*dt*2}}
+    else{q.vx+=R(-20,20)*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.t==='drop'||q.t==='soot'){q.a=(q.a||0)+dt}}
+    if(q.y<-20||q.x<-20||q.x>LW+20||(q.a>9))q.dead=1}
+  if(S.front!==null){S.front+=dt*120;for(const q of P)if((q.t==='vap'||q.t==='drop')&&Math.abs(q.x-CX)<70&&q.y<S.front&&q.y>S.front-60)burn(q.x,q.y,q);
+    if(S.front>=TIP){S.front=null;S.lit=true;S.smoke=0;msg('Die Flamme ist zurück auf den Docht gesprungen.');render()}}
+  for(const f of F)f.a+=dt;F=F.filter(f=>f.a<.45);P=P.filter(q=>!q.dead);if(P.length>700)P.splice(0,P.length-700)}
+function newVap(){return{t:'vap',x:CX+R(-3,3),y:TIP,vx:R(-40,40),vy:R(-55,-30),age:0}}
+const EMPH={1:['solid'],2:['liq'],3:['wick'],4:['vap'],5:['vap','o2','co2','h2o'],6:null};
+function al(type){if(view!=='kerze')return 1;const e=EMPH[step];return !e||e.includes(type)?1:.2}
+function dot(x,y,r,c,a){ctx.globalAlpha=a;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill();ctx.lineWidth=1.6;ctx.strokeStyle=c==='#111111'?'#e6e6e6':'#241f38';ctx.stroke()}
+function flameShape(clipY){ctx.save();if(clipY!=null){ctx.beginPath();ctx.rect(0,clipY,LW,LH);ctx.clip()}
+  const g=ctx.createRadialGradient(CX,330,10,CX,300,190);g.addColorStop(0,'rgba(255,214,120,.55)');g.addColorStop(1,'rgba(255,150,60,.35)');
+  ctx.globalAlpha=1;ctx.fillStyle=g;ctx.fill(outer);ctx.fillStyle='rgba(255,236,150,.35)';ctx.fill(lum);
+  ctx.save();ctx.clip(outer);ctx.fillStyle='rgba(90,140,255,.45)';ctx.fillRect(0,398,LW,60);ctx.restore();
+  ctx.fillStyle='rgba(40,32,70,.55)';ctx.beginPath();ctx.ellipse(CX,352,24,44,0,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(255,200,120,.9)';ctx.lineWidth=3;ctx.stroke(outer);ctx.restore()}
+function smallFlame(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.globalAlpha=.9;ctx.fillStyle='#FFC94A';ctx.beginPath();ctx.moveTo(0,-40);ctx.bezierCurveTo(16,-18,20,0,0,8);ctx.bezierCurveTo(-20,0,-16,-18,0,-40);ctx.fill();
+  ctx.fillStyle='#FF8A2E';ctx.beginPath();ctx.moveTo(0,-18);ctx.bezierCurveTo(8,-6,8,2,0,6);ctx.bezierCurveTo(-8,2,-8,-6,0,-18);ctx.fill();ctx.restore()}
+function label(txt,x,y,tx,ty){ctx.globalAlpha=1;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx-6,ty);ctx.stroke();
+  ctx.font='bold 19px "Atkinson Hyperlegible",Arial';ctx.textBaseline='middle';const w=ctx.measureText(txt).width;ctx.fillStyle='rgba(30,26,49,.85)';ctx.fillRect(tx-4,ty-14,w+10,28);ctx.fillStyle='#fff';ctx.fillText(txt,tx+1,ty)}
+function draw(){const w=cv.clientWidth,h=cv.clientHeight,dpr=devicePixelRatio||1;if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  const sc=Math.min(w/LW,h/LH),ox=(w-LW*sc)/2,oy=(h-LH*sc)/2;ctx.setTransform(dpr,0,0,dpr,0,0);
+  const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#1e1a31');bg.addColorStop(1,'#2f2848');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+  ctx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);ctx.globalAlpha=1;
+  if(S.lit){const hal=ctx.createRadialGradient(CX,300,20,CX,300,260);hal.addColorStop(0,'rgba(255,200,110,.18)');hal.addColorStop(1,'rgba(255,200,110,0)');ctx.fillStyle=hal;ctx.fillRect(0,0,LW,LH)}
+  // Kerzenkörper
+  ctx.fillStyle='#E4DCF5';ctx.fillRect(200,470,200,300);ctx.fillStyle='rgba(169,148,236,.35)';ctx.beginPath();ctx.ellipse(CX,476,82,12,0,0,7);ctx.fill();ctx.fillRect(222,470,156,34);
+  for(const s of solid)dot(s.x+Math.sin(s.p)*1.4,s.y+Math.cos(s.p*1.3)*1.4,7,'#7A64B8',al('solid'));
+  ctx.globalAlpha=1;ctx.fillStyle=S.lit||S.smoke<2.5?'#3a2a1a':'#2a2a2a';ctx.fillRect(CX-4,TIP,8,108);
+  if(!S.lit&&S.smoke<3){ctx.globalAlpha=1-S.smoke/3;ctx.fillStyle='#ff5a2a';ctx.fillRect(CX-4,TIP,8,10)}
+  if(S.lit)flameShape(view==='versuch-c'?S.net:null);
+  if(view==='versuch-b'){ctx.globalAlpha=1;ctx.lineCap='round';ctx.strokeStyle='rgba(220,235,255,.55)';ctx.lineWidth=22;ctx.beginPath();ctx.moveTo(tubeI.x,tubeI.y);ctx.lineTo(tubeO.x,tubeO.y);ctx.stroke();
+    ctx.strokeStyle='rgba(36,31,56,.9)';ctx.lineWidth=14;ctx.stroke();ctx.lineCap='butt';
+    ctx.strokeStyle='#9aa';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(430,232);ctx.lineTo(560,330);ctx.stroke()}
+  for(const q of P){const r=q.t==='soot'?4:q.t==='drop'?5:7;let a=al(q.t);if(q.t==='drop'||q.t==='soot')a*=Math.max(0,1-(q.a||0)/9);
+    if(q.t==='drop'){ctx.globalAlpha=.18*a;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q.x,q.y,14,0,7);ctx.fill()}
+    dot(q.x,q.y,r,COL[q.t],a)}
+  for(const f of F){ctx.globalAlpha=Math.max(0,.9*(1-f.a/.45));ctx.fillStyle='#FFE38A';ctx.beginPath();ctx.arc(f.x,f.y,8+f.a*40,0,7);ctx.fill()}
+  if(view==='versuch-b'&&S.daughter)smallFlame(tubeO.x+6,tubeO.y-10,.9);
+  if(view==='versuch-c'&&S.net!==null){ctx.globalAlpha=1;ctx.strokeStyle='#C87533';ctx.lineWidth=3;for(let x=200;x<=400;x+=10){ctx.beginPath();ctx.moveTo(x,S.net-6);ctx.lineTo(x,S.net+6);ctx.stroke()}
+    ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(200,S.net);ctx.lineTo(400,S.net);ctx.stroke();ctx.strokeStyle='#9aa';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(400,S.net);ctx.lineTo(590,S.net+40);ctx.stroke();
+    label('Kupfernetz',420,S.net+8,440,S.net+48)}
+  if(S.front!==null)smallFlame(CX,S.front,.8);
+  if(S.match){ctx.globalAlpha=1;ctx.strokeStyle='#d9b37a';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(500,120);ctx.lineTo(345,232);ctx.stroke();smallFlame(340,236,.6)}
+  if(view==='versuch-a'&&!S.lit&&S.smoke<8)label('weißer Qualm',CX+30,250,420,300);
+  if(view==='versuch-b'){label(S.daughter?'Tochterflamme':'Glasrohr',tubeO.x+20,tubeO.y-20,470,120)}
+  if(zones.checked&&S.lit&&(view==='kerze'||view==='versuch-a')){label('Flammensaum',352,250,430,200);label('leuchtende Zone',318,235,430,250);label('dunkler Kern',318,352,430,330);label('blaue Zone',258,418,60,470)}
+  ctx.globalAlpha=1}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000)*speed;last=now;if(run)step_(dt);draw();requestAnimationFrame(loop)}
+const ctl=document.getElementById('ctl'),txt=document.getElementById('txt'),zones=document.getElementById('zones'),expl=document.getElementById('expl');
+const STEPS=[
+ ['Festes Wachs','Der Kerzenkörper ist fest und behält seine Form.','Die Wachsteilchen liegen dicht und geordnet. Sie schwingen nur an ihrem Platz.'],
+ ['Schmelzen','Unter der Flamme entsteht ein kleiner See aus flüssigem Wachs.','Die Wärme der Flamme lässt die Teilchen stärker schwingen. Sie verlassen ihren Platz und bewegen sich durcheinander. Es sind noch dieselben Wachsteilchen.'],
+ ['Der Docht saugt','Das flüssige Wachs steigt im Docht nach oben.','Die Teilchen wandern zwischen den Fasern des Dochts nach oben, so wie Wasser in einem Papiertuch.'],
+ ['Verdampfen','Im dunklen Kern der Flamme brennt noch nichts.','An der heißen Dochtspitze werden die Teilchen so schnell, dass sie sich voneinander lösen. Das Wachs ist jetzt gasförmig: Wachsdampf. Wachsdampf ist farblos.'],
+ ['Verbrennen','Die Flamme leuchtet. Am Rand ist sie am heißesten.','Am Rand der Flamme treffen Wachsteilchen auf Sauerstoffteilchen aus der Luft. Sie reagieren miteinander. Dabei entstehen neue Teilchen, also neue Stoffe. Sie steigen mit der heißen Luft nach oben.'],
+ ['Alles zusammen','Fest, flüssig, gasförmig, und dann brennt es.','Schmelzen und Verdampfen ändern nur den Zustand des Wachses. Erst beim Verbrennen entstehen mit dem Sauerstoff neue Stoffe.']];
+const EXP={
+ 'versuch-a':['Versuch A: Die hüpfende Flamme','Blase die Kerze aus und halte dann das Streichholz in den weißen Qualm.','Nach dem Ausblasen steigt aus dem heißen Docht weiter Wachsdampf auf. Er kühlt ab, und die Teilchen lagern sich zu winzigen Tröpfchen zusammen: Das ist der weiße Qualm. Das Streichholz entzündet den Wachsdampf. Die Flamme läuft am Dampf entlang zurück bis zum Docht.'],
+ 'versuch-b':['Versuch B: Die Tochterflamme','Das Glasrohr steckt im dunklen Kern. Halte dann das Streichholz an das Rohrende.','Durch das Glasrohr strömt Wachsdampf aus dem dunklen Kern nach außen. Ohne Streichholz kühlt er ab und kommt als weißer Qualm heraus. Am Rohrende trifft er auf Sauerstoff und lässt sich anzünden: Die Tochterflamme brennt.'],
+ 'versuch-c':['Versuch C: Das Kupferdrahtnetz','Halte das Netz dicht über den Docht oder oben in die Flamme.','Kupfer leitet die Wärme sehr gut ab. Über dem Netz ist es zu kalt, dort brennt der Wachsdampf nicht. Dicht über dem Docht kühlt er zu weißem Qualm ab. Oben in der Flamme steigen schwarze Rußteilchen durch das Netz.']};
+let statusMsg='';function msg(m){statusMsg=m;const s=document.getElementById('st');if(s)s.textContent=m}
+function render(){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+  const ex=expl.checked?'':' hide';
+  if(view==='kerze'){const s=STEPS[step-1];
+    ctl.innerHTML='<h2>Schritt '+step+': '+s[0]+'</h2><div class="steps">'+STEPS.map((x,i)=>'<button data-s="'+(i+1)+'" aria-pressed="'+(i+1===step)+'">'+(i+1)+'</button>').join('')+'<button data-s="prev">Zurück</button><button data-s="next">Weiter</button></div>';
+    txt.innerHTML='<h3>Das siehst du</h3><p>'+s[1]+'</p><div class="'+ex+'"><h3>Auf Teilchenebene</h3><p>'+s[2]+'</p></div>'}
+  else{const e=EXP[view];let b='';
+    if(view==='versuch-a')b='<button data-a="blow"'+(S.lit?'':' disabled')+'>Kerze ausblasen</button><button data-a="match"'+(!S.lit&&S.front===null?'':' disabled')+'>Streichholz in den Qualm</button>';
+    if(view==='versuch-b')b='<button data-a="daughter"'+(S.daughter?' disabled':'')+'>Streichholz ans Rohrende</button>';
+    if(view==='versuch-c')b='<button data-a="low" class="'+(S.net===365?'on':'')+'">Netz dicht über dem Docht</button><button data-a="high" class="'+(S.net===230?'on':'')+'">Netz oben in der Flamme</button><button data-a="none">Netz weg</button>';
+    ctl.innerHTML='<h2>'+e[0]+'</h2><p>'+e[1]+'</p><div class="row" style="margin-top:10px">'+b+'<button data-a="reset">Neu starten</button></div><p class="status" id="st">'+statusMsg+'</p>';
+    txt.innerHTML='<h3>Auf Teilchenebene</h3><p class="'+ex+'">'+e[2]+'</p>'+(ex?'<p>Die Erklärung ist ausgeblendet.</p>':'')}}
+ctl.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.s){const v=b.dataset.s;step=v==='prev'?Math.max(1,step-1):v==='next'?Math.min(6,step+1):+v;render();return}
+  const a=b.dataset.a;
+  if(a==='blow'){S.lit=false;S.smoke=0;S.match=false;for(const q of P)if(q.t==='vap'){q.cold=1;q.vx=R(-8,8);q.vy=R(-50,-35)}msg('Die Kerze ist aus. Aus dem Docht steigt weißer Qualm.')}
+  if(a==='match'){S.match=true;setTimeout(()=>{S.match=false},1800);if(S.smoke>9){msg('Zu spät: Es steigt kein Wachsdampf mehr auf.')}else{S.front=220;msg('Der Wachsdampf entzündet sich.')}}
+  if(a==='daughter'){S.daughter=true;S.match=false;msg('Am Rohrende brennt eine kleine Tochterflamme.')}
+  if(a==='low'){S.net=365;msg('Über dem Netz steigt weißer Qualm auf.')}
+  if(a==='high'){S.net=230;msg('Über dem Netz steigt schwarzer Ruß auf.')}
+  if(a==='none'){S.net=null;msg('')}
+  if(a==='reset'){reset();msg('')}
+  render()});
+document.querySelector('nav').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)location.hash=b.dataset.v});
+function route(){const h=location.hash.slice(1);view=['kerze','versuch-a','versuch-b','versuch-c'].includes(h)?h:'kerze';reset();msg('');render()}
+addEventListener('hashchange',route);
+document.getElementById('pause').addEventListener('click',e=>{run=!run;e.target.textContent=run?'Anhalten':'Weiter laufen lassen'});
+document.getElementById('speed').addEventListener('input',e=>{speed=+e.target.value});
+expl.addEventListener('change',render);
+addEventListener('keydown',e=>{if(view!=='kerze'||e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'){step=Math.min(6,step+1);render()}if(e.key==='ArrowLeft'){step=Math.max(1,step-1);render()}});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){speed=.3;document.getElementById('speed').value=.3}
+route();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
