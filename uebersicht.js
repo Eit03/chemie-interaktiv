@@ -33,7 +33,7 @@ function anzeigen() {
     if (thema.value && thema.value !== name) continue;
     const auswahl = simulationen.filter(eintrag =>
       eintrag.thema === name &&
-      [eintrag.titel, eintrag.thema, eintrag.beschreibung, eintrag.formel]
+      [eintrag.titel, eintrag.thema, eintrag.klasse, eintrag.beschreibung, eintrag.formel]
         .join(" ").toLocaleLowerCase("de").includes(suchwort)
     );
     if (!auswahl.length) continue;
