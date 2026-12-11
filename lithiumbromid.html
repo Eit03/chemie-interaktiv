@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elektrolyse von Lithiumbromid</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4f7;color:#14293a;font:17px system-ui,sans-serif}main{max-width:1320px;margin:auto;padding:clamp(14px,3vw,40px)}h1{font-size:clamp(26px,4vw,49px);margin:0}header p{margin:6px 0 20px;color:#466175}nav,.controls{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}button{font:inherit;font-weight:650;padding:9px 13px;border:1px solid #9fb7c5;background:white;color:inherit;border-radius:9px;cursor:pointer}button[aria-current=true],#play{background:#075c63;color:white;border-color:#075c63}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid #bd620c;outline-offset:2px}.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}.panel{background:#fff;border:1px solid #c6d8df;border-radius:16px;padding:16px;min-width:0}canvas{display:block;width:100%;height:auto;aspect-ratio:600/365}h2{margin:0 0 9px;font-size:clamp(21px,2.5vw,31px)}p{line-height:1.45}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.9rem}.br{color:#963d0a}.li{color:#075bac}.el{color:#6534a3}.eq{font-size:clamp(17px,2.15vw,27px);font-weight:700;padding:9px 10px;border-radius:8px;background:#eff5f7;margin:7px 0}.sum{background:#d6f1e8}.cancel{color:#6534a3;text-decoration:line-through;text-decoration-thickness:2px}.hint{font-size:.9rem;color:#466175}progress{width:100%;height:12px;accent-color:#075c63}.controls{align-items:center}.controls #full{margin-left:auto}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>Elektrolyse von Lithiumbromid</h1><p>Teilchenmodell einer Lithiumbromid-Schmelze</p></header>
+<nav id="chapters" aria-label="Kapitel"></nav>
+<div class="grid">
+<section class="panel">
+<canvas id="model" width="1200" height="730" role="img" aria-label="Versuchsskizze mit Anode links, Kathode rechts und Lithiumbromid-Schmelze"></canvas>
+<div class="legend"><strong class="br">● Bromteilchen</strong><strong class="li">● Lithiumteilchen</strong><strong class="el">● Elektronen</strong></div>
+</section>
+<section class="panel" aria-live="polite" aria-atomic="true"><h2 id="title"></h2><p id="explain"></p><div id="equations"></div><p class="hint" id="hint"></p></section>
+</div>
+<div class="controls">
+<button id="back">← Zurück</button><button id="play">▶ Abspielen</button><button id="next">Weiter →</button><button id="reset">Schritt neu starten</button><button id="full">Vollbild</button>
+</div>
+<progress id="progress" max="1" value="0" aria-label="Fortschritt im aktuellen Schritt"></progress>
+</main>
+<script>
+const stages = [
+  {name:'Aufbau', time:4500, text:'Links liegt die Anode am Pluspol, rechts die Kathode am Minuspol. In der flüssigen Salzschmelze sind Lithium-Ionen und Bromid-Ionen beweglich.', hint:'Beim Einschalten liefert die Gleichspannungsquelle die Energie für die Redoxreaktion.'},
+  {name:'Ionenwanderung', time:5300, text:'Die negativ geladenen Bromid-Ionen wandern zur Anode (+). Die positiv geladenen Lithium-Ionen wandern zur Kathode (−).', hint:'Die Pfeile zeigen die bevorzugte Bewegungsrichtung der Ionen.'},
+  {name:'Teilreaktionen', time:9600, text:'An beiden Elektroden laufen die Teilreaktionen gleichzeitig ab. Jedes Bromid-Ion gibt ein Elektron ab. Zwei Bromatome bilden ein Brommolekül. Jedes Lithium-Ion nimmt ein Elektron auf und wird zu einem Lithiumatom.', eq:['2 Br⁻ → Br₂ + 2 e⁻','Li⁺ + e⁻ → Li'], labels:['Anode · Oxidation','Kathode · Reduktion'], hint:'Die violetten Punkte zeigen die Elektronenabgabe und -aufnahme an den Elektroden. Im äußeren Stromkreis fließen Elektronen durch die Leiter.'},
+  {name:'Gesamtgleichung', time:10500, text:'Wir gleichen zuerst die Elektronenzahl an und addieren dann beide Teilgleichungen.', hint:''},
+  {name:'Gleichspannung', time:5500, text:'Bei Gleichspannung bleibt die Polung gleich. Dadurch entstehen Brom an der Anode und Lithium an der Kathode. Bei Wechselspannung wechseln die Elektroden regelmäßig ihre Rollen.', hint:'Bei einer wässrigen LiBr-Lösung würde an der Kathode Wasser zu Wasserstoff reduziert. Das Modell zeigt die Schmelze.'}
+];
+const byId = id => document.getElementById(id);
+const ctx = byId('model').getContext('2d');
+ctx.scale(2,2);
+const colors={br:'#a54714',li:'#0764ac',el:'#6a35a4',ink:'#213746'};
+let stage=0, elapsed=0, playing=false, previous=null, displayed='';
+const buttons=stages.map(({name},index)=>{
+  const button=document.createElement('button');
+  button.textContent=name;
+  button.onclick=()=>select(index);
+  byId('chapters').append(button);
+  return button;
+});
+function select(index){
+  stage=index;
+  elapsed=0;
+  playing=false;
+  previous=null;
+  update();
+  draw(0);
+}
+function update(){
+  const s=stages[stage];
+  const phase=stage===3 ? Number(elapsed>=2900)+Number(elapsed>=6100) : 0;
+  const key=stage+'/'+phase;
+  if(key!==displayed){
+    displayed=key;
+    let rows=s.eq||[], labels=s.labels||[], hint=s.hint;
+    if(stage===3){
+      rows=[
+        phase===2?'2 Br⁻ → Br₂ + <span class="cancel">2 e⁻</span>':'2 Br⁻ → Br₂ + 2 e⁻',
+        ['Li⁺ + e⁻ → Li','2 Li⁺ + 2 e⁻ → 2 Li','2 Li⁺ + <span class="cancel">2 e⁻</span> → 2 Li'][phase]
+      ];
+      labels=['Oxidation',phase===0?'Reduktion':'Reduktion · mit 2 multipliziert'];
+      hint=['Bei der Oxidation werden zwei Elektronen abgegeben. Die Reduktionsgleichung enthält bisher ein Elektron.','Jetzt werden genauso viele Elektronen aufgenommen wie abgegeben.','Beim Addieren kürzen sich die Elektronen. Ein LiBr steht für jeweils ein Lithium-Ion und ein Bromid-Ion.'][phase];
+      if(phase===2){
+        labels.push('Summe auf Teilchenebene','Gesamtgleichung');
+        rows.push('2 Li⁺ + 2 Br⁻ → 2 Li + Br₂','2 LiBr → 2 Li + Br₂');
+      }
+    }
+    byId('title').textContent=s.name;
+    byId('explain').textContent=s.text;
+    byId('equations').innerHTML=rows.map((row,i)=>'<div><strong>'+labels[i]+'</strong><div class="eq '+(i===3?'sum':'')+'">'+row+'</div></div>').join('');
+    byId('hint').textContent=hint;
+  }
+  byId('play').textContent=playing?'⏸ Pause':elapsed>=s.time?'↻ Wiederholen':'▶ Abspielen';
+  byId('back').disabled=stage===0;
+  byId('next').disabled=stage===stages.length-1;
+  buttons.forEach((button,i)=>button.setAttribute('aria-current',String(i===stage)));
+  byId('progress').value=elapsed/s.time;
+}
+function line(points,color,width=3){
+  ctx.beginPath();
+  points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+}
+function text(label,x,y,size=18,color=colors.ink){
+  ctx.fillStyle=color;ctx.font='bold '+size+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y);
+}
+function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function dot(x,y,r,label,color){
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  text(label,x,y,r<14?12:16,'#fff');
+}
+function arrow(x1,y1,x2,y2,color){
+  line([[x1,y1],[x2,y2]],color);
+  const a=Math.atan2(y2-y1,x2-x1);
+  line([[x2-11*Math.cos(a-.5),y2-11*Math.sin(a-.5)],[x2,y2],[x2-11*Math.cos(a+.5),y2-11*Math.sin(a+.5)]],color);
+}
+const mix=(from,to,t)=>from+(to-from)*Math.max(0,Math.min(1,t));
+function draw(t){
+  ctx.clearRect(0,0,600,365);
+  rect(65,195,470,125,'#d7eef0');
+  line([[65,166],[65,320],[535,320],[535,166]],colors.ink);
+  line([[224,60],[224,91],[112,91],[112,150]],colors.ink);
+  line([[376,60],[376,91],[488,91],[488,150]],colors.ink);
+  rect(185,19,230,42,'#214657');
+  text('Gleichspannungsquelle',300,40,17,'#fff');
+  text('+',202,76,22);text('−',399,76,22);
+  rect(103,146,18,150,'#3d5765');rect(479,146,18,150,'#3d5765');
+  text('Anode (+)',112,124);text('Kathode (−)',488,124);
+  text('Elektrolyt · Lithiumbromid-Schmelze',300,346,17);
+  const initial=[[263,225],[307,275],[333,225],[222,275]];
+  const end=[[146,225],[146,275],[453,225],[453,275]];
+  const converted=stage>2 || (stage===2 && t>=.60);
+  if(!converted){
+    initial.forEach(([x,y],i)=>{
+      const color=i<2?colors.br:colors.li;
+      const drift=stage===1?t:stage===2?1:0;
+      dot(mix(x,end[i][0],drift),y,20,i<2?'Br⁻':'Li⁺',color);
+    });
+    if(stage===1){
+      arrow(276,207,155,207,colors.br);arrow(335,295,445,295,colors.li);
+    }
+  }else{
+    const rise=stage===2?mix(237,163,(t-.63)/.37):163;
+    dot(148,rise,17,'Br',colors.br);dot(175,rise,17,'Br',colors.br);
+    text('Br₂',162,rise-27,16,colors.br);
+    dot(456,225,17,'Li',colors.li);dot(456,275,17,'Li',colors.li);
+  }
+  if(stage===2 && t>.12 && t<.91){
+    const travels=[225,275];
+    travels.forEach((y,i)=>{
+      const p=(t-.16-i*.09)/.48;
+      if(p<0||p>1)return;
+      const top=91;
+      const left=p<.25?[mix(137,112,p*4),y]:p<.78?[112,mix(y,top,(p-.25)/.53)]:[mix(112,224,(p-.78)/.22),top];
+      const right=p<.22?[mix(376,488,p/.22),top]:p<.75?[488,mix(top,y,(p-.22)/.53)]:[mix(488,460,(p-.75)/.25),y];
+      dot(left[0],left[1],11,'e⁻',colors.el);
+      dot(right[0],right[1],11,'e⁻',colors.el);
+    });
+  }
+  if(stage===4){
+    text('Feste Polung',300,120,18,'#075c63');
+    text('Brom',162,202,16,colors.br);
+    text('Lithium',418,185,16,colors.li);
+  }
+}
+function tick(now){
+  if(!playing)return;
+  if(previous!==null)elapsed=Math.min(stages[stage].time,elapsed+Math.min(now-previous,70));
+  previous=now;
+  if(elapsed>=stages[stage].time)playing=false;
+  update();
+  draw(elapsed/stages[stage].time);
+  if(playing)frame=requestAnimationFrame(tick);
+}
+let frame;
+byId('play').onclick=()=>{
+  playing=!playing;
+  cancelAnimationFrame(frame);
+  if(playing){
+    if(elapsed>=stages[stage].time){elapsed=0;draw(0)}
+    previous=null;
+    frame=requestAnimationFrame(tick);
+  }
+  update();
+};
+byId('back').onclick=()=>select(stage-1);
+byId('next').onclick=()=>select(stage+1);
+byId('reset').onclick=()=>select(stage);
+const full=byId('full');
+if(!document.fullscreenEnabled)full.hidden=true;
+full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.addEventListener('fullscreenchange',()=>full.textContent=document.fullscreenElement?'Vollbild beenden':'Vollbild');
+select(0);
+</script>
+</html>
